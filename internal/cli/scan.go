@@ -2,11 +2,14 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/WOLFraMix/depguard/internal/osv"
 	"github.com/WOLFraMix/depguard/internal/parser"
+	"github.com/WOLFraMix/depguard/internal/tui"
 	"github.com/spf13/cobra"
 )
 
@@ -50,27 +53,33 @@ var scanCmd = &cobra.Command{
 			return fmt.Errorf("ошибка проверки OSV: %w", err)
 		}
 
-		// Считаем уязвимости
-		vulnCount := 0
+		// Считаем уязвимости и собираем их в слайс
+		var items []tui.VulnerabilityItem
 		for i, result := range resp.Results {
 			if len(result.Vulns) > 0 {
-				fmt.Printf("🔴 %s %s:\n", deps[i].Path, deps[i].Version)
 				for _, vuln := range result.Vulns {
-					id := vuln.ID
-					if len(vuln.Aliases) > 0 {
-						id = vuln.Aliases[0] // Показываем CVE, если есть
-					}
-					fmt.Printf("   - %s: %s\n", id, vuln.Summary)
-					vulnCount++
+					items = append(items, tui.VulnerabilityItem{
+						Path:    deps[i].Path,
+						Version: deps[i].Version,
+						Vuln:    vuln,
+					})
 				}
-				fmt.Println()
 			}
 		}
 
-		if vulnCount == 0 {
+		// Сохраняем отчёт в JSON
+		reportFile := ".depguard-report.json"
+		fileData, _ := json.MarshalIndent(items, "", "  ")
+		if err := os.WriteFile(reportFile, fileData, 0644); err != nil {
+			fmt.Printf("⚠️ Не удалось сохранить отчёт: %v\n", err)
+		} else {
+			fmt.Printf("📁 Отчёт сохранён в %s\n", reportFile)
+		}
+
+		if len(items) == 0 {
 			fmt.Println("🟢 Уязвимостей не найдено! Ваш проект в безопасности.")
 		} else {
-			fmt.Printf("⚠️  Найдено %d уязвимостей. Рекомендуем обновить зависимости.\n", vulnCount)
+			fmt.Printf("⚠️  Найдено %d уязвимостей. Запустите 'depguard report' для просмотра.\n", len(items))
 		}
 
 		return nil
