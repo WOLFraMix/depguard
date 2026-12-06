@@ -4,17 +4,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// Update обрабатывает события (нажатия клавиш, изменение размера окна).
+// Update обрабатывает события.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	// Отслеживаем изменение размера терминала, чтобы интерфейс не ломался.
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
 		return m, nil
 
-	// Обработка нажатий клавиш.
-	case tea.KeyMsg:
+	// В v2 используем tea.KeyPressMsg вместо tea.KeyMsg.
+	case tea.KeyPressMsg:
 		// Выход по q или Ctrl+C.
 		if msg.String() == "q" || msg.String() == "ctrl+c" {
 			return m, tea.Quit

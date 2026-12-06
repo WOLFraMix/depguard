@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 )
 
@@ -29,15 +30,23 @@ var (
 )
 
 // View рендерит интерфейс на основе текущего состояния.
-func (m Model) View() string {
+func (m Model) View() tea.View {
+	// Создаём новый View с контентом.
+	var v tea.View
+	// В v2 полноэкранный режим задаётся здесь, а не в NewProgram.
+	v.AltScreen = true
+
 	if len(m.Items) == 0 {
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Render("\n🟢 Уязвимостей не найдено! Ваш проект в безопасности.\n\nНажмите q для выхода.")
+		v.SetContent(lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Render("\n🟢 Уязвимостей не найдено! Ваш проект в безопасности.\n\nНажмите q для выхода."))
+		return v
 	}
 
 	if m.Mode == ListMode {
-		return m.renderList()
+		v.SetContent(m.renderList())
+	} else {
+		v.SetContent(m.renderDetail())
 	}
-	return m.renderDetail()
+	return v
 }
 
 // renderList рисует список найденных уязвимостей.

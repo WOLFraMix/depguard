@@ -31,9 +31,9 @@ var reportCmd = &cobra.Command{
 			return fmt.Errorf("ошибка парсинга отчёта: %w", err)
 		}
 
-		// Создаём и запускаем TUI
-		// tea.WithAltScreen() переключает терминал в полноэкранный режим (как vim или htop)
-		p := tea.NewProgram(tui.NewModel(items), tea.WithAltScreen())
+		// Создаём и запускаем TUI.
+		// В v2 мы больше не передаём tea.WithAltScreen() сюда.
+		p := tea.NewProgram(tui.NewModel(items))
 		if _, err := p.Run(); err != nil {
 			return fmt.Errorf("ошибка TUI: %w", err)
 		}
