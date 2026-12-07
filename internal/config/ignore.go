@@ -26,7 +26,8 @@ func LoadIgnoreList(dir string) (map[string]bool, error) {
 		}
 		return nil, fmt.Errorf("ошибка открытия %s: %w", path, err)
 	}
-	defer file.Close()
+	// Явно игнорируем ошибку Close, чтобы удовлетворить errcheck.
+	defer func() { _ = file.Close() }()
 
 	ignored := make(map[string]bool)
 	scanner := bufio.NewScanner(file)
@@ -58,7 +59,8 @@ func AddToIgnoreList(dir, vulnID string) error {
 	if err != nil {
 		return fmt.Errorf("ошибка открытия %s для записи: %w", path, err)
 	}
-	defer file.Close()
+	// Явно игнорируем ошибку Close.
+	defer func() { _ = file.Close() }()
 
 	// Записываем ID с новой строки
 	if _, err := fmt.Fprintln(file, vulnID); err != nil {

@@ -10,7 +10,8 @@ import (
 func TestCheckBatch(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{
+		// Явно игнорируем ошибку записи в тестовом окружении.
+		_, _ = w.Write([]byte(`{
 			"results": [
 				{
 					"vulns": [

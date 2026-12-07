@@ -25,6 +25,7 @@ func NewClient() *Client {
 	}
 }
 
+// CheckBatch отправляет пакеты на проверку.
 func (c *Client) CheckBatch(ctx context.Context, queries []Query) (*BatchResponse, error) {
 	if len(queries) == 0 {
 		return &BatchResponse{}, nil
@@ -45,7 +46,8 @@ func (c *Client) CheckBatch(ctx context.Context, queries []Query) (*BatchRespons
 	if err != nil {
 		return nil, fmt.Errorf("ошибка HTTP-запроса к OSV: %w", err)
 	}
-	defer resp.Body.Close()
+	// Явно игнорируем ошибку Close тела ответа.
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("OSV вернул статус %d", resp.StatusCode)

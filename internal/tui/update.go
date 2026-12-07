@@ -18,7 +18,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 
-		if m.Mode == ListMode {
+		// Используем switch вместо if-else для читаемости (staticcheck QF1003)
+		switch m.Mode {
+		case ListMode:
 			switch msg.String() {
 			case "up", "k":
 				if m.Cursor > 0 {
@@ -33,7 +35,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.Mode = DetailMode
 				}
 			}
-		} else if m.Mode == DetailMode {
+		case DetailMode:
 			if msg.String() == "esc" || msg.String() == "backspace" {
 				m.Mode = ListMode
 			}
