@@ -29,5 +29,6 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.13.0
+          # Обновлено до v2.15.0, так как v2.13.x не поддерживает export data Go 1.27.4
+          version: v2.15.0
           args: --timeout=5m
