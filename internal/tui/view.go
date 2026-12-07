@@ -8,7 +8,6 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// Стили для красивого вывода. Lip Gloss автоматически подстроится под возможности терминала.
 var (
 	titleStyle = lipgloss.NewStyle().
 			Bold(true).
@@ -31,10 +30,8 @@ var (
 
 // View рендерит интерфейс на основе текущего состояния.
 func (m Model) View() tea.View {
-	// Создаём новый View с контентом.
 	var v tea.View
-	// В v2 полноэкранный режим задаётся здесь, а не в NewProgram.
-	v.AltScreen = true
+	v.AltScreen = true // В v2 полноэкранный режим задаётся здесь
 
 	if len(m.Items) == 0 {
 		v.SetContent(lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Render("\n🟢 Уязвимостей не найдено! Ваш проект в безопасности.\n\nНажмите q для выхода."))
@@ -49,7 +46,6 @@ func (m Model) View() tea.View {
 	return v
 }
 
-// renderList рисует список найденных уязвимостей.
 func (m Model) renderList() string {
 	s := titleStyle.Render(fmt.Sprintf("🚨 Найдено уязвимостей: %d\n", len(m.Items)))
 
@@ -66,7 +62,6 @@ func (m Model) renderList() string {
 			cve = item.Vuln.Aliases[0]
 		}
 
-		// Форматируем строку: ▶ [CVE] Пакет версия
 		line := fmt.Sprintf("%s[%s] %s %s", cursor, cve, item.Path, item.Version)
 		s += style.Render(line) + "\n"
 	}
@@ -75,7 +70,6 @@ func (m Model) renderList() string {
 	return s
 }
 
-// renderDetail рисует подробную информацию о выбранной уязвимости.
 func (m Model) renderDetail() string {
 	if m.Cursor >= len(m.Items) {
 		return ""

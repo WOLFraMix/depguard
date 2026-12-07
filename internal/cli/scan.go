@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/WOLFraMix/depguard/internal/config"
 	"github.com/WOLFraMix/depguard/internal/osv"
 	"github.com/WOLFraMix/depguard/internal/parser"
 	"github.com/WOLFraMix/depguard/internal/tui"
@@ -24,6 +25,12 @@ var scanCmd = &cobra.Command{
 			path = args[0]
 		}
 
+		// 1. Загружаем игнор-лист
+		ignored, err := config.LoadIgnoreList(path)
+		if err != nil {
+			return fmt.Errorf("ошибка загрузки игнор-листа: %w", err)
+		}
+
 		fmt.Println("⏳ Собираем дерево зависимостей...")
 		deps, err := parser.GetAllDependencies(path)
 		if err != nil {
@@ -31,7 +38,6 @@ var scanCmd = &cobra.Command{
 		}
 		fmt.Printf("✅ Найдено %d зависимостей. Отправляем на проверку...\n\n", len(deps))
 
-		// Преобразуем []Dependency в []osv.Query
 		var queries []osv.Query
 		for _, dep := range deps {
 			queries = append(queries, osv.Query{
@@ -43,7 +49,6 @@ var scanCmd = &cobra.Command{
 			})
 		}
 
-		// Создаём контекст с таймаутом для всего сканирования
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
@@ -53,11 +58,27 @@ var scanCmd = &cobra.Command{
 			return fmt.Errorf("ошибка проверки OSV: %w", err)
 		}
 
-		// Считаем уязвимости и собираем их в слайс
+		// 2. Собираем уязвимости с учетом игнор-листа
 		var items []tui.VulnerabilityItem
+		ignoredCount := 0
+
 		for i, result := range resp.Results {
 			if len(result.Vulns) > 0 {
 				for _, vuln := range result.Vulns {
+					// Проверяем, есть ли ID (или CVE) в игнор-листе
+					isIgnored := ignored[vuln.ID]
+					for _, alias := range vuln.Aliases {
+						if ignored[alias] {
+							isIgnored = true
+							break
+						}
+					}
+
+					if isIgnored {
+						ignoredCount++
+						continue // Пропускаем эту уязвимость
+					}
+
 					items = append(items, tui.VulnerabilityItem{
 						Path:    deps[i].Path,
 						Version: deps[i].Version,
@@ -67,13 +88,16 @@ var scanCmd = &cobra.Command{
 			}
 		}
 
-		// Сохраняем отчёт в JSON
+		// 3. Сохраняем отчёт
 		reportFile := ".depguard-report.json"
 		fileData, _ := json.MarshalIndent(items, "", "  ")
 		if err := os.WriteFile(reportFile, fileData, 0644); err != nil {
 			fmt.Printf("⚠️ Не удалось сохранить отчёт: %v\n", err)
-		} else {
-			fmt.Printf("📁 Отчёт сохранён в %s\n", reportFile)
+		}
+
+		// 4. Выводим итоги
+		if ignoredCount > 0 {
+			fmt.Printf("ℹ️  Проигнорировано уязвимостей (из .depguard.ignore): %d\n", ignoredCount)
 		}
 
 		if len(items) == 0 {
